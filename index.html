@@ -205,6 +205,25 @@
             background: transparent;
         }
 
+        .toggle-panel {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 6px;
+            padding: 6px;
+            border: none;
+            background: transparent;
+        }
+
+        .toggle-panel .toggle-btn {
+            font-size: 16px;
+            width: 28px;
+            height: 28px;
+            border: 2px solid #555;
+            background: #222;
+        }
+
         /* ===== 픽셀 스타일 컨트롤러 (수평 배치) ===== */
         .controls-area {
             background: linear-gradient(180deg, #1a1a2e 0%, #0f0f1a 100%);
@@ -400,11 +419,11 @@
 
         @keyframes dance {
             0% {
-                transform: translateY(0) rotate(0deg);
+                transform: translateX(-3px);
             }
 
             100% {
-                transform: translateY(-4px) rotate(8deg);
+                transform: translateX(3px);
             }
         }
     </style>
@@ -433,10 +452,6 @@
     <div id="game-ui">
         <div class="game-header">
             <span class="header-title">TETRIS</span>
-            <div class="header-toggles">
-                <div id="ghost-toggle" class="toggle-btn">🚫</div>
-                <div id="sound-toggle" class="toggle-btn">🔇</div>
-            </div>
             <div id="active-char-display" class="active-char">🤖</div>
         </div>
 
@@ -462,6 +477,12 @@
                 <div class="panel">
                     <div class="label">LINES</div>
                     <span class="value" id="lines">0</span>
+                </div>
+                <!-- 토글 버튼들 -->
+                <div class="panel toggle-panel">
+                    <div id="ghost-toggle" class="toggle-btn">🚫</div>
+                    <div id="sound-toggle" class="toggle-btn">🔇</div>
+                    <div id="music-toggle" class="toggle-btn">🎵</div>
                 </div>
             </div>
         </div>
@@ -711,7 +732,7 @@
         const joystickBase = document.getElementById('joystick-base');
         const joystickStick = document.getElementById('joystick-stick');
         let joystickActive = false, joystickInterval = null, currentDir = null;
-        const JOY_THRESH = 15, JOY_MAX = 25;
+        const JOY_THRESH = 12, JOY_MAX = 30;  // 아래 감지를 위해 감도 조정
 
         const getJoyCenter = () => {
             const r = joystickBase.getBoundingClientRect();
@@ -828,6 +849,20 @@
         document.getElementById('restart-btn').onclick = () => { document.getElementById('game-over').style.display = 'none'; startGame(); };
         document.getElementById('sound-toggle').onclick = function () { isSoundOn = !isSoundOn; this.innerText = isSoundOn ? '🔊' : '🔇'; };
         document.getElementById('ghost-toggle').onclick = function () { isGhostOn = !isGhostOn; this.innerText = isGhostOn ? '👁️' : '🚫'; draw(); };
+
+        // 배경음악 토글
+        let isMusicOn = true;
+        document.getElementById('music-toggle').onclick = function () {
+            const bgMusic = document.getElementById('bg-music');
+            isMusicOn = !isMusicOn;
+            if (isMusicOn) {
+                bgMusic.play().catch(() => { });
+                this.innerText = '🎵';
+            } else {
+                bgMusic.pause();
+                this.innerText = '🔈';
+            }
+        };
     </script>
 </body>
 
