@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport"
         content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>Atari Tetris: Joystick Edition v2</title>
+    <title>Atari Tetris: Dual Control Edition</title>
     <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
     <style>
         :root {
@@ -214,7 +214,7 @@
             gap: 15px;
         }
 
-        /* 조이스틱 */
+        /* 조이스틱 컨테이너 */
         .joystick-container {
             position: relative;
             width: 110px;
@@ -292,6 +292,42 @@
             transform: translateY(-50%);
         }
 
+        /* 버튼 모드 컨테이너 */
+        .button-control-container {
+            display: none;
+            width: 110px;
+            height: 110px;
+        }
+
+        .dpad-container {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+            width: 100%;
+            height: 100%;
+        }
+
+        .dpad-btn {
+            background: radial-gradient(circle at 30% 30%, #555, #333);
+            border: 3px solid #666;
+            border-radius: 10px;
+            color: #fff;
+            font-size: 24px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 3px 0 #222;
+            transition: all 0.1s;
+        }
+
+        .dpad-btn:active,
+        .dpad-btn.pressed {
+            transform: translateY(2px);
+            box-shadow: 0 1px 0 #222;
+            background: radial-gradient(circle at 30% 30%, #777, #444);
+        }
+
         /* 버튼 컨테이너 */
         .buttons-container {
             display: flex;
@@ -299,20 +335,47 @@
             gap: 10px;
         }
 
+        /* 모드 전환 버튼 */
+        .btn-mode {
+            width: 80px;
+            height: 35px;
+            background: radial-gradient(circle at 30% 30%, #9C27B0, #6A1B9A);
+            border: 3px solid #BA68C8;
+            border-radius: 10px;
+            color: #fff;
+            font-size: 7px;
+            font-family: inherit;
+            cursor: pointer;
+            box-shadow:
+                0 3px 0 #4A148C,
+                0 5px 8px rgba(0, 0, 0, 0.4);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.1s;
+        }
+
+        .btn-mode:active {
+            transform: translateY(2px);
+            box-shadow:
+                0 1px 0 #4A148C,
+                0 3px 5px rgba(0, 0, 0, 0.4);
+        }
+
         /* 회전 버튼 */
         .btn-rotate {
             width: 80px;
-            height: 55px;
+            height: 45px;
             background: radial-gradient(circle at 30% 30%, #4CAF50, #2E7D32);
             border: 3px solid #66BB6A;
             border-radius: 12px;
             color: #fff;
-            font-size: 20px;
+            font-size: 18px;
             font-family: inherit;
             cursor: pointer;
             box-shadow:
-                0 4px 0 #1B5E20,
-                0 6px 10px rgba(0, 0, 0, 0.4);
+                0 3px 0 #1B5E20,
+                0 5px 8px rgba(0, 0, 0, 0.4);
             display: flex;
             flex-direction: column;
             align-items: center;
@@ -321,26 +384,26 @@
         }
 
         .btn-rotate:active {
-            transform: translateY(3px);
+            transform: translateY(2px);
             box-shadow:
                 0 1px 0 #1B5E20,
-                0 3px 6px rgba(0, 0, 0, 0.4);
+                0 3px 5px rgba(0, 0, 0, 0.4);
         }
 
         /* 하드 드롭 버튼 */
         .btn-drop {
             width: 80px;
-            height: 55px;
+            height: 45px;
             background: radial-gradient(circle at 30% 30%, #e53935, #b71c1c);
             border: 3px solid #ff5252;
             border-radius: 12px;
             color: #fff;
-            font-size: 20px;
+            font-size: 18px;
             font-family: inherit;
             cursor: pointer;
             box-shadow:
-                0 4px 0 #7f0000,
-                0 6px 10px rgba(0, 0, 0, 0.4);
+                0 3px 0 #7f0000,
+                0 5px 8px rgba(0, 0, 0, 0.4);
             display: flex;
             flex-direction: column;
             align-items: center;
@@ -349,15 +412,15 @@
         }
 
         .btn-drop:active {
-            transform: translateY(3px);
+            transform: translateY(2px);
             box-shadow:
                 0 1px 0 #7f0000,
-                0 3px 6px rgba(0, 0, 0, 0.4);
+                0 3px 5px rgba(0, 0, 0, 0.4);
         }
 
         .btn-text {
-            font-size: 7px;
-            margin-top: 3px;
+            font-size: 6px;
+            margin-top: 2px;
         }
 
         #game-over {
@@ -438,13 +501,12 @@
             </div>
         </div>
 
-        <!-- 조이스틱 + 2개 버튼 -->
+        <!-- 컨트롤러 영역 -->
         <div class="controls-area">
-            <div class="joystick-container">
+            <!-- 아날로그 조이스틱 (기본 모드) -->
+            <div class="joystick-container" id="joystick-mode">
                 <div class="joystick-base" id="joystick-base">
                     <div class="joystick-arrows">
-                        <span class="arrow arrow-up">▲</span>
-                        <span class="arrow arrow-down">▼</span>
                         <span class="arrow arrow-left">◀</span>
                         <span class="arrow arrow-right">▶</span>
                     </div>
@@ -452,7 +514,17 @@
                 </div>
             </div>
 
+            <!-- 버튼 모드 -->
+            <div class="button-control-container" id="button-mode">
+                <div class="dpad-container">
+                    <div class="dpad-btn" id="btn-left">◀</div>
+                    <div class="dpad-btn" id="btn-right">▶</div>
+                </div>
+            </div>
+
+            <!-- 오른쪽 버튼들 -->
             <div class="buttons-container">
+                <button class="btn-mode" id="btn-mode-toggle">🎮 ANALOG</button>
                 <button class="btn-rotate" id="btn-rotate">
                     ↻
                     <span class="btn-text">ROTATE</span>
@@ -477,11 +549,10 @@
         const BLOCK_SIZE = 20;
         const COLORS = [null, '#FF0D72', '#0DC2FF', '#0DFF72', '#F538FF', '#FF8E0D', '#FFE138', '#3877FF'];
 
-        // [개선] 레벨별 속도: 레벨1 = 1000ms, 단계마다 30ms 감소
         const BASE_SPEED = 1000;
         const SPEED_DECREASE = 30;
         const MAX_LEVEL = 10;
-        const MIN_SPEED = BASE_SPEED - (MAX_LEVEL - 1) * SPEED_DECREASE; // 730ms at level 10
+        const MIN_SPEED = BASE_SPEED - (MAX_LEVEL - 1) * SPEED_DECREASE;
 
         function getLevelSpeed(level) {
             return Math.max(MIN_SPEED, BASE_SPEED - (level - 1) * SPEED_DECREASE);
@@ -509,8 +580,10 @@
 
         let audioCtx = null;
         let isSoundOn = true;
-        // [개선 2] 그림자 기본값 OFF
         let isGhostOn = false;
+
+        // 컨트롤 모드: 'analog' 또는 'button'
+        let controlMode = 'analog';
 
         function initAudio() {
             if (!audioCtx) {
@@ -585,9 +658,7 @@
         function draw() {
             ctx.fillStyle = '#000';
             ctx.fillRect(0, 0, canvas.width / BLOCK_SIZE, canvas.height / BLOCK_SIZE);
-
             drawMatrix(arena, { x: 0, y: 0 }, ctx);
-
             if (isGhostOn) {
                 const ghostPos = { x: player.pos.x, y: player.pos.y };
                 while (!collide(arena, { pos: ghostPos, matrix: player.matrix })) {
@@ -596,7 +667,6 @@
                 ghostPos.y--;
                 drawMatrix(player.matrix, ghostPos, ctx, true);
             }
-
             drawMatrix(player.matrix, player.pos, ctx);
         }
 
@@ -604,8 +674,7 @@
             const [m, o] = [player.matrix, player.pos];
             for (let y = 0; y < m.length; ++y) {
                 for (let x = 0; x < m[y].length; ++x) {
-                    if (m[y][x] !== 0 &&
-                        (arena[y + o.y] && arena[y + o.y][x + o.x]) !== 0) {
+                    if (m[y][x] !== 0 && (arena[y + o.y] && arena[y + o.y][x + o.x]) !== 0) {
                         return true;
                     }
                 }
@@ -654,17 +723,14 @@
             if (player.next === null) player.next = createPiece(pieces[pieces.length * Math.random() | 0]);
             player.matrix = player.next;
             player.next = createPiece(pieces[pieces.length * Math.random() | 0]);
-
             player.pos.y = 0;
             player.pos.x = (arena[0].length / 2 | 0) - (player.matrix[0].length / 2 | 0);
-
             nextCtx.clearRect(0, 0, 4, 4);
             const nextOffset = {
                 x: (4 - player.next[0].length) / 2,
                 y: (4 - player.next.length) / 2
             };
             drawMatrix(player.next, nextOffset, nextCtx);
-
             if (collide(arena, player)) {
                 gameOver();
             }
@@ -684,14 +750,11 @@
             if (rowCount > 0) {
                 player.lines += rowCount;
                 player.score += rowCount * 100 * player.level;
-
-                // [개선] 레벨 계산 (최대 10레벨)
                 const newLevel = Math.min(Math.floor(player.lines / 10) + 1, MAX_LEVEL);
                 if (newLevel !== player.level) {
                     player.level = newLevel;
                     dropInterval = getLevelSpeed(player.level);
                 }
-
                 updateStats();
                 sfx.clear();
             }
@@ -751,12 +814,9 @@
         function gameOver() {
             isGameOver = true;
             sfx.gameover();
-
-            // [개선] 게임 종료 시 배경 음악 정지
             const bgMusic = document.getElementById('bg-music');
             bgMusic.pause();
             bgMusic.currentTime = 0;
-
             document.getElementById('game-over').style.display = 'flex';
             document.getElementById('final-score').innerText = player.score;
         }
@@ -774,21 +834,20 @@
             playerReset();
             update();
             initAudio();
-
             const bgMusic = document.getElementById('bg-music');
-            bgMusic.play()
-                .catch(e => console.error("배경 음악 재생 실패:", e));
+            bgMusic.play().catch(e => console.error("배경 음악 재생 실패:", e));
         }
 
-        // ====== 조이스틱 컨트롤러 로직 ======
+        // ====== 조이스틱 컨트롤러 로직 (감도 조정) ======
         const joystickBase = document.getElementById('joystick-base');
         const joystickStick = document.getElementById('joystick-stick');
 
         let joystickActive = false;
         let joystickInterval = null;
         let currentDirection = null;
-        const JOYSTICK_THRESHOLD = 20;
-        const JOYSTICK_MAX = 30;
+        // 감도 둔하게: 임계값 증가
+        const JOYSTICK_THRESHOLD = 35;
+        const JOYSTICK_MAX = 40;
 
         function getJoystickCenter() {
             const rect = joystickBase.getBoundingClientRect();
@@ -800,48 +859,36 @@
 
         function handleJoystickMove(clientX, clientY) {
             if (!joystickActive || isGameOver) return;
-
             const center = getJoystickCenter();
             let deltaX = clientX - center.x;
             let deltaY = clientY - center.y;
-
             const distance = Math.sqrt(deltaX * deltaX + deltaY * deltaY);
             if (distance > JOYSTICK_MAX) {
                 deltaX = (deltaX / distance) * JOYSTICK_MAX;
                 deltaY = (deltaY / distance) * JOYSTICK_MAX;
             }
-
             joystickStick.style.transform = `translate(${deltaX}px, ${deltaY}px)`;
-
             let newDirection = null;
-
-            // 조이스틱은 좌우 이동만 담당
+            // 좌우만 감지
             if (Math.abs(deltaX) > JOYSTICK_THRESHOLD) {
                 if (deltaX > 0) newDirection = 'right';
                 else newDirection = 'left';
             }
-
             if (newDirection !== currentDirection) {
                 stopJoystickAction();
                 currentDirection = newDirection;
-
                 if (currentDirection) {
                     executeJoystickAction();
-                    joystickInterval = setInterval(executeJoystickAction, 80);
+                    joystickInterval = setInterval(executeJoystickAction, 120);
                 }
             }
         }
 
         function executeJoystickAction() {
             if (isGameOver) return;
-
             switch (currentDirection) {
-                case 'left':
-                    playerMove(-1);
-                    break;
-                case 'right':
-                    playerMove(1);
-                    break;
+                case 'left': playerMove(-1); break;
+                case 'right': playerMove(1); break;
             }
             draw();
         }
@@ -861,7 +908,6 @@
             stopJoystickAction();
         }
 
-        // 터치 이벤트
         joystickBase.addEventListener('touchstart', (e) => {
             e.preventDefault();
             joystickActive = true;
@@ -879,7 +925,6 @@
         joystickBase.addEventListener('touchend', resetJoystick);
         joystickBase.addEventListener('touchcancel', resetJoystick);
 
-        // 마우스 이벤트
         joystickBase.addEventListener('mousedown', (e) => {
             e.preventDefault();
             joystickActive = true;
@@ -888,14 +933,85 @@
         });
 
         document.addEventListener('mousemove', (e) => {
-            if (joystickActive) {
-                handleJoystickMove(e.clientX, e.clientY);
-            }
+            if (joystickActive) handleJoystickMove(e.clientX, e.clientY);
         });
 
         document.addEventListener('mouseup', resetJoystick);
 
-        // [개선 1] 회전 버튼
+        // ====== 버튼 모드 컨트롤러 ======
+        const repeatTimers = {};
+
+        function startButtonAction(id, actionFunc) {
+            if (isGameOver) return;
+            actionFunc();
+            if (repeatTimers[id]) return;
+            repeatTimers[id] = setTimeout(() => {
+                repeatTimers[id] = setInterval(() => {
+                    actionFunc();
+                    draw();
+                }, 80);
+            }, 200);
+        }
+
+        function stopButtonAction(id) {
+            clearTimeout(repeatTimers[id]);
+            clearInterval(repeatTimers[id]);
+            delete repeatTimers[id];
+        }
+
+        function setupDpadButton(id, actionFunc) {
+            const btn = document.getElementById(id);
+            if (!btn) return;
+
+            const start = (e) => {
+                e.preventDefault();
+                btn.classList.add('pressed');
+                startButtonAction(id, actionFunc);
+            };
+            const end = (e) => {
+                if (e.cancelable) e.preventDefault();
+                btn.classList.remove('pressed');
+                stopButtonAction(id);
+            };
+            btn.addEventListener('touchstart', start, { passive: false });
+            btn.addEventListener('touchend', end);
+            btn.addEventListener('mousedown', start);
+            btn.addEventListener('mouseup', end);
+            btn.addEventListener('mouseleave', end);
+        }
+
+        setupDpadButton('btn-left', () => playerMove(-1));
+        setupDpadButton('btn-right', () => playerMove(1));
+
+        // ====== 모드 전환 ======
+        const joystickMode = document.getElementById('joystick-mode');
+        const buttonMode = document.getElementById('button-mode');
+        const btnModeToggle = document.getElementById('btn-mode-toggle');
+
+        function toggleControlMode() {
+            if (controlMode === 'analog') {
+                controlMode = 'button';
+                joystickMode.style.display = 'none';
+                buttonMode.style.display = 'block';
+                btnModeToggle.textContent = '🕹️ BUTTON';
+            } else {
+                controlMode = 'analog';
+                joystickMode.style.display = 'block';
+                buttonMode.style.display = 'none';
+                btnModeToggle.textContent = '🎮 ANALOG';
+            }
+        }
+
+        btnModeToggle.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            toggleControlMode();
+        }, { passive: false });
+        btnModeToggle.addEventListener('mousedown', (e) => {
+            e.preventDefault();
+            toggleControlMode();
+        });
+
+        // 회전 버튼
         const btnRotate = document.getElementById('btn-rotate');
         btnRotate.addEventListener('touchstart', (e) => {
             e.preventDefault();
@@ -958,8 +1074,6 @@
 
         document.getElementById('restart-btn').onclick = () => {
             document.getElementById('game-over').style.display = 'none';
-            const bgMusic = document.getElementById('bg-music');
-            bgMusic.pause();
             startGame();
         };
 
