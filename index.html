@@ -280,7 +280,7 @@
         /* 버튼 모드 */
         .button-control-container {
             display: none;
-            width: 70px;
+            width: 140px;
             height: 70px;
             flex-shrink: 0;
         }
@@ -704,7 +704,7 @@
         const joystickBase = document.getElementById('joystick-base');
         const joystickStick = document.getElementById('joystick-stick');
         let joystickActive = false, joystickInterval = null, currentDir = null;
-        const JOY_THRESH = 35, JOY_MAX = 35;
+        const JOY_THRESH = 15, JOY_MAX = 25;
 
         const getJoyCenter = () => {
             const r = joystickBase.getBoundingClientRect();
