@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Retro Tetris V2</title>
+    <style>
+        /* 기본 스타일 & 레트로 감성 */
+        body {
+            background: #202028;
+            color: #fff;
+            font-family: 'Courier New', Courier, monospace;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+            overflow: hidden;
+            touch-action: none;
+            /* 모바일 확대/축소/스크롤 방지 */
+        }
+
+        h1 {
+            margin: 10px 0;
+            font-size: 24px;
+            text-shadow: 2px 2px #000;
+        }
+
+        /* 게임 보드 */
+        #tetris {
+            border: 4px solid #fff;
+            background-color: #000;
+            display: block;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
+        }
+
+        /* 점수판 */
+        #score-box {
+            font-size: 20px;
+            margin: 10px 0;
+        }
+
+        /* 컨트롤러 (모바일/PC 공용) */
+        #controls {
+            display: none;
+            /* 화면 작을 때만 표시하려면 grid 대신 none 시작 */
+            width: 100%;
+            max-width: 320px;
+            margin-top: 15px;
+            grid-template-columns: 1fr 1fr 1fr;
+            /* 3열 그리드 */
+            gap: 8px;
+            padding: 0 10px;
+            box-sizing: border-box;
+        }
+
+        /* 800px 이하(모바일)에서 컨트롤러 표시 */
+        @media (max-width: 800px) {
+            #controls {
+                display: grid;
+            }
+
+            #tetris {
+                height: 55vh;
+                width: auto;
+            }
+        }
+
+        .btn {
+            background: #444;
+            border: 2px solid #fff;
+            color: white;
+            padding: 15px 0;
+            font-size: 18px;
+            border-radius: 8px;
+            user-select: none;
+            text-align: center;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .btn:active {
+            background-color: #666;
+            transform: translateY(2px);
+        }
+
+        /* 버튼별 색상 및 배치 */
+        #btn-hard {
+            grid-column: span 2;
+            /* 2칸 차지 */
+            background-color: #b71c1c;
+            /* 빨간색 강조 */
+            border-color: #ff8a80;
+        }
+
+        #music-msg {
+            font-size: 12px;
+            color: #aaa;
+            margin-top: 5px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>TETRIS WEB</h1>
+    <div id="score-box">Score: <span id="score">0</span></div>
+
+    <canvas id="tetris" width="240" height="400"></canvas>
+
+    <audio id="bgm" loop>
+        <source src="tetris.mp3" type="audio/mp3">
+    </audio>
+    <div id="music-msg">클릭/터치 시 소리가 켜집니다.</div>
+
+    <div id="controls">
+        <div class="btn" id="btn-left">◀</div>
+        <div class="btn" id="btn-rotate">↻</div>
+        <div class="btn" id="btn-right">▶</div>
+
+        <div class="btn" id="btn-drop">▼</div>
+        <div class="btn" id="btn-hard">⚡ SPACE</div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('tetris');
+        const context = canvas.getContext('2d');
+        const scoreElement = document.getElementById('score');
+
+        context.scale(20, 20);
+
+        const pieces = 'ILJOTSZ';
+        const colors = [
+            null, '#FF0D72', '#0DC2FF', '#0DFF72', '#F538FF', '#FF8E0D', '#FFE138', '#3877FF',
+        ];
+
+        function createPiece(type) {
+            if (type === 'I') {
+                return [[0, 1, 0, 0], [0, 1, 0, 0], [0, 1, 0, 0], [0, 1, 0, 0]];
+            } else if (type === 'L') {
+                return [[0, 2, 0], [0, 2, 0], [0, 2, 2]];
+            } else if (type === 'J') {
+                return [[0, 3, 0], [0, 3, 0], [3, 3, 0]];
+            } else if (type === 'O') {
+                return [[4, 4], [4, 4]];
+            } else if (type === 'Z') {
+                return [[5, 5, 0], [0, 5, 5], [0, 0, 0]];
+            } else if (type === 'S') {
+                return [[0, 6, 6], [6, 6, 0], [0, 0, 0]];
+            } else if (type === 'T') {
+                return [[0, 7, 0], [7, 7, 7], [0, 0, 0]];
+            }
+        }
+
+        const arena = createMatrix(12, 20);
+
+        const player = {
+            pos: { x: 0, y: 0 },
+            matrix: null,
+            score: 0,
+        };
+
+        function createMatrix(w, h) {
+            const matrix = [];
+            while (h--) {
+                matrix.push(new Array(w).fill(0));
+            }
+            return matrix;
+        }
+
+        function collide(arena, player) {
+            const [m, o] = [player.matrix, player.pos];
+            for (let y = 0; y < m.length; ++y) {
+                for (let x = 0; x < m[y].length; ++x) {
+                    if (m[y][x] !== 0 &&
+                        (arena[y + o.y] && arena[y + o.y][x + o.x]) !== 0) {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        function draw() {
+            context.fillStyle = '#000';
+            context.fillRect(0, 0, canvas.width, canvas.height);
+            drawMatrix(arena, { x: 0, y: 0 });
+            drawMatrix(player.matrix, player.pos);
+        }
+
+        function drawMatrix(matrix, offset) {
+            matrix.forEach((row, y) => {
+                row.forEach((value, x) => {
+                    if (value !== 0) {
+                        context.fillStyle = colors[value];
+                        context.fillRect(x + offset.x, y + offset.y, 1, 1);
+                        context.lineWidth = 0.05;
+                        context.strokeStyle = 'white';
+                        context.strokeRect(x + offset.x, y + offset.y, 1, 1);
+                    }
+                });
+            });
+        }
+
+        function merge(arena, player) {
+            player.matrix.forEach((row, y) => {
+                row.forEach((value, x) => {
+                    if (value !== 0) {
+                        arena[y + player.pos.y][x + player.pos.x] = value;
+                    }
+                });
+            });
+        }
+
+        function rotate(matrix, dir) {
+            for (let y = 0; y < matrix.length; ++y) {
+                for (let x = 0; x < y; ++x) {
+                    [matrix[x][y], matrix[y][x]] = [matrix[y][x], matrix[x][y]];
+                }
+            }
+            if (dir > 0) matrix.forEach(row => row.reverse());
+            else matrix.reverse();
+        }
+
+        function playerDrop() {
+            player.pos.y++;
+            if (collide(arena, player)) {
+                player.pos.y--;
+                merge(arena, player);
+                playerReset();
+                arenaSweep();
+                updateScore();
+            }
+            dropCounter = 0;
+        }
+
+        // [추가된 기능] 하드 드롭 (스페이스바)
+        function playerHardDrop() {
+            while (!collide(arena, player)) {
+                player.pos.y++;
+            }
+            player.pos.y--; // 충돌 지점에서 한 칸 위로 복구
+            merge(arena, player);
+            playerReset();
+            arenaSweep();
+            updateScore();
+            dropCounter = 0;
+        }
+
+        function playerMove(dir) {
+            player.pos.x += dir;
+            if (collide(arena, player)) {
+                player.pos.x -= dir;
+            }
+        }
+
+        function playerRotate(dir) {
+            const pos = player.pos.x;
+            let offset = 1;
+            rotate(player.matrix, dir);
+            while (collide(arena, player)) {
+                player.pos.x += offset;
+                offset = -(offset + (offset > 0 ? 1 : -1));
+                if (offset > player.matrix[0].length) {
+                    rotate(player.matrix, -dir);
+                    player.pos.x = pos;
+                    return;
+                }
+            }
+        }
+
+        function playerReset() {
+            const piecesStr = 'ILJOTSZ';
+            player.matrix = createPiece(piecesStr[piecesStr.length * Math.random() | 0]);
+            player.pos.y = 0;
+            player.pos.x = (arena[0].length / 2 | 0) - (player.matrix[0].length / 2 | 0);
+
+            if (collide(arena, player)) {
+                arena.forEach(row => row.fill(0));
+                player.score = 0;
+                updateScore();
+            }
+        }
+
+        function arenaSweep() {
+            let rowCount = 1;
+            outer: for (let y = arena.length - 1; y > 0; --y) {
+                for (let x = 0; x < arena[y].length; ++x) {
+                    if (arena[y][x] === 0) continue outer;
+                }
+                const row = arena.splice(y, 1)[0].fill(0);
+                arena.unshift(row);
+                ++y;
+                player.score += rowCount * 10;
+                rowCount *= 2;
+            }
+        }
+
+        function updateScore() {
+            scoreElement.innerText = player.score;
+        }
+
+        let dropCounter = 0;
+        let dropInterval = 1000;
+        let lastTime = 0;
+
+        function update(time = 0) {
+            const deltaTime = time - lastTime;
+            lastTime = time;
+
+            dropCounter += deltaTime;
+            if (dropCounter > dropInterval) {
+                playerDrop();
+            }
+
+            draw();
+            requestAnimationFrame(update);
+        }
+
+        function playMusic() {
+            const audio = document.getElementById('bgm');
+            if (audio.paused) {
+                audio.play().catch(e => console.log("User interaction needed for audio"));
+            }
+        }
+
+        // [수정됨] 키보드 컨트롤 (스페이스바 추가)
+        document.addEventListener('keydown', event => {
+            playMusic();
+            if (event.keyCode === 37) { // Left
+                playerMove(-1);
+            } else if (event.keyCode === 39) { // Right
+                playerMove(1);
+            } else if (event.keyCode === 40) { // Down
+                playerDrop();
+            } else if (event.keyCode === 81) { // Q
+                playerRotate(-1);
+            } else if (event.keyCode === 87 || event.keyCode === 38) { // W or UP
+                playerRotate(1);
+            } else if (event.keyCode === 32) { // [New] Spacebar
+                playerHardDrop();
+            }
+        });
+
+        // [수정됨] 모바일 버튼 컨트롤 (이벤트 바인딩)
+        // 터치 시 반응 속도를 높이기 위해 click 대신 touchstart 사용 가능하나, 호환성을 위해 click 유지
+        document.getElementById('btn-left').addEventListener('click', () => { playerMove(-1); playMusic(); });
+        document.getElementById('btn-right').addEventListener('click', () => { playerMove(1); playMusic(); });
+        document.getElementById('btn-rotate').addEventListener('click', () => { playerRotate(1); playMusic(); });
+        document.getElementById('btn-drop').addEventListener('click', () => { playerDrop(); playMusic(); });
+
+        // 새로 추가된 하드 드롭 버튼
+        document.getElementById('btn-hard').addEventListener('click', () => { playerHardDrop(); playMusic(); });
+
+        playerReset();
+        updateScore();
+        update();
+
+        // 모바일 자동 음악 재생 시도
+        document.body.addEventListener('touchstart', playMusic, { once: true });
+        document.body.addEventListener('click', playMusic, { once: true });
+
+    </script>
+</body>
+
+</html>

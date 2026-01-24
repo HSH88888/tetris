@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Tetris Legends</title>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        /* --- 1. 기본 스타일 --- */
+        body {
+            background: #111;
+            color: #fff;
+            font-family: 'Press Start 2P', cursive;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+            overflow: hidden;
+            touch-action: none;
+        }
+
+        /* --- 2. UI 레이아웃 (제목 잘림 수정) --- */
+        .game-wrapper {
+            position: relative;
+            margin-top: 60px;
+            /* 제목 공간 확보 */
+        }
+
+        .game-container {
+            position: relative;
+            border: 12px solid #444;
+            border-radius: 10px;
+            background-color: #222;
+            padding: 20px;
+            box-shadow: 0 0 40px rgba(0, 0, 0, 0.8);
+            display: flex;
+            flex-direction: row;
+            gap: 20px;
+            z-index: 10;
+        }
+
+        /* 아케이드 간판 (수정됨) */
+        .cabinet-top {
+            position: absolute;
+            top: -55px;
+            /* 본체 바로 위 */
+            left: 50%;
+            transform: translateX(-50%);
+            width: 110%;
+            height: 50px;
+            background: #b71c1c;
+            /* 빨간색 간판 */
+            border: 4px solid #fff;
+            border-bottom: none;
+            border-radius: 15px 15px 0 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 5;
+            box-shadow: 0 -5px 15px rgba(255, 0, 0, 0.4);
+        }
+
+        .cabinet-title {
+            font-size: 24px;
+            color: #ffeb3b;
+            text-shadow: 3px 3px #000;
+            letter-spacing: 3px;
+        }
+
+        /* --- 3. 춤추는 아저씨 (좌우 이동 추가) --- */
+        #dancer-stage {
+            position: absolute;
+            top: -140px;
+            /* 간판보다 더 위 */
+            left: 0;
+            /* animation으로 이동 */
+            width: 60px;
+            height: 80px;
+            z-index: 20;
+            /* 좌우 순찰 애니메이션 */
+            animation: patrol 8s infinite linear;
+        }
+
+        /* 좌우 이동 및 방향 전환 애니메이션 */
+        @keyframes patrol {
+            0% {
+                left: 10%;
+                transform: scaleX(1);
+            }
+
+            /* 오른쪽 보고 출발 */
+            45% {
+                left: 80%;
+                transform: scaleX(1);
+            }
+
+            /* 오른쪽 끝 도착 */
+            50% {
+                left: 80%;
+                transform: scaleX(-1);
+            }
+
+            /* 뒤로 돌기 */
+            95% {
+                left: 10%;
+                transform: scaleX(-1);
+            }
+
+            /* 왼쪽 끝 도착 */
+            100% {
+                left: 10%;
+                transform: scaleX(1);
+            }
+
+            /* 원위치 및 돌기 */
+        }
+
+        .dancer {
+            width: 4px;
+            height: 4px;
+            background: transparent;
+            box-shadow:
+                16px 4px #000, 20px 4px #000, 24px 4px #000,
+                12px 8px #000, 16px 8px #b71c1c, 20px 8px #b71c1c, 24px 8px #b71c1c, 28px 8px #000,
+                16px 12px #ffe0bd, 20px 12px #ffe0bd, 24px 12px #ffe0bd,
+                12px 16px #b71c1c, 16px 16px #b71c1c, 20px 16px #b71c1c, 24px 16px #b71c1c, 28px 16px #b71c1c,
+                12px 20px #b71c1c, 16px 20px #b71c1c, 20px 20px #b71c1c, 24px 20px #b71c1c, 28px 20px #b71c1c,
+                8px 16px #fff, 32px 16px #fff,
+                16px 24px #000, 24px 24px #000,
+                16px 28px #000, 24px 28px #000;
+            animation: dance 0.5s infinite alternate ease-in-out;
+            transform-origin: center bottom;
+        }
+
+        @keyframes dance {
+            0% {
+                transform: scaleY(1) translateY(0);
+            }
+
+            50% {
+                transform: scaleY(0.9) translateY(2px) skewX(-5deg);
+            }
+
+            100% {
+                transform: scaleY(1) translateY(0) skewX(5deg);
+            }
+        }
+
+        /* --- 4. 게임 보드 및 패널 --- */
+        #tetris {
+            border: 4px solid #777;
+            background-color: #000;
+        }
+
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .panel {
+            background: #333;
+            border: 2px solid #555;
+            padding: 10px;
+            text-align: center;
+            width: 90px;
+        }
+
+        .label {
+            font-size: 10px;
+            color: #aaa;
+            margin-bottom: 8px;
+        }
+
+        .value {
+            font-size: 14px;
+            color: #ffeb3b;
+        }
+
+        #next-canvas {
+            background: #000;
+            border: 1px solid #555;
+            margin: 0 auto;
+            display: block;
+        }
+
+        /* --- 5. 모달 (랭킹 및 입력) --- */
+        .modal-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+        }
+
+        .modal-box {
+            background: #222;
+            border: 4px solid #fff;
+            padding: 20px;
+            text-align: center;
+            max-width: 80%;
+        }
+
+        h2 {
+            color: #ffeb3b;
+            margin-top: 0;
+            text-shadow: 2px 2px #b71c1c;
+            font-size: 20px;
+        }
+
+        /* 랭킹 테이블 */
+        #rank-table {
+            width: 100%;
+            margin: 20px 0;
+            border-collapse: collapse;
+            font-size: 12px;
+        }
+
+        #rank-table th {
+            border-bottom: 2px solid #555;
+            color: #aaa;
+            padding: 5px;
+        }
+
+        #rank-table td {
+            padding: 8px 5px;
+            border-bottom: 1px solid #333;
+        }
+
+        .rank-1 {
+            color: #ffd700;
+        }
+
+        /* 금색 */
+        .rank-2 {
+            color: #c0c0c0;
+        }
+
+        /* 은색 */
+        .rank-3 {
+            color: #cd7f32;
+        }
+
+        /* 동색 */
+
+        /* 이름 입력창 */
+        #name-input {
+            background: #000;
+            border: 2px solid #fff;
+            color: #ffeb3b;
+            font-family: 'Press Start 2P';
+            font-size: 20px;
+            text-align: center;
+            padding: 10px;
+            width: 150px;
+            text-transform: uppercase;
+        }
+
+        .blink-btn {
+            margin-top: 20px;
+            font-size: 14px;
+            color: #fff;
+            cursor: pointer;
+            animation: blink 1s infinite;
+        }
+
+        @keyframes blink {
+            50% {
+                opacity: 0;
+            }
+        }
+
+        /* --- 6. 모바일 컨트롤러 --- */
+        #controls {
+            display: none;
+            width: 100%;
+            max-width: 400px;
+            margin-top: 20px;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+        }
+
+        .btn {
+            background: #444;
+            border: 2px solid #888;
+            color: #fff;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            user-select: none;
+            box-shadow: 0 4px #222;
+        }
+
+        .btn:active {
+            transform: translateY(4px);
+            box-shadow: none;
+        }
+
+        #btn-hard {
+            grid-column: span 3;
+            background: #b71c1c;
+            border-color: #ff8a80;
+        }
+
+        @media (max-width: 800px) {
+            .game-wrapper {
+                margin-top: 80px;
+            }
+
+            .game-container {
+                flex-direction: column;
+                align-items: center;
+                padding: 15px;
+            }
+
+            .sidebar {
+                flex-direction: row;
+                width: 100%;
+                justify-content: space-around;
+            }
+
+            #tetris {
+                height: 45vh;
+                width: auto;
+            }
+
+            #controls {
+                display: grid;
+            }
+
+            #dancer-stage {
+                top: -120px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="game-wrapper">
+        <div class="cabinet-top">
+            <span class="cabinet-title">TETRIS</span>
+        </div>
+
+        <div id="dancer-stage">
+            <div class="dancer"></div>
+        </div>
+
+        <div class="game-container">
+            <div class="sidebar">
+                <div class="panel">
+                    <div class="label">NEXT</div>
+                    <canvas id="next-canvas" width="80" height="80"></canvas>
+                </div>
+                <div class="panel">
+                    <div class="label">LEVEL</div>
+                    <span class="value" id="level">1</span>
+                </div>
+            </div>
+
+            <canvas id="tetris" width="240" height="400"></canvas>
+
+            <div class="sidebar">
+                <div class="panel">
+                    <div class="label">SCORE</div>
+                    <span class="value" id="score">0</span>
+                </div>
+                <div class="panel">
+                    <div class="label">LINES</div>
+                    <span class="value" id="lines">0</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="controls">
+        <div class="btn" id="btn-left">◀</div>
+        <div class="btn" id="btn-rotate">↻</div>
+        <div class="btn" id="btn-right">▶</div>
+        <div class="btn" id="btn-drop">▼</div>
+        <div class="btn" id="btn-hard">⚡ DROP</div>
+    </div>
+
+    <audio id="bgm" loop>
+        <source src="tetris.mp3" type="audio/mp3">
+    </audio>
+
+    <div id="start-modal" class="modal-overlay">
+        <div class="modal-box">
+            <h2>HIGH SCORES</h2>
+            <table id="rank-table">
+            </table>
+            <div class="blink-btn" id="start-btn">PRESS START</div>
+        </div>
+    </div>
+
+    <div id="gameover-modal" class="modal-overlay" style="display: none;">
+        <div class="modal-box">
+            <h2 style="color:red;">GAME OVER</h2>
+            <p>SCORE: <span id="final-score">0</span></p>
+
+            <div id="new-record-ui" style="display:none;">
+                <p style="color:#ffeb3b; font-size:12px;">NEW HIGH SCORE!</p>
+                <input type="text" id="name-input" maxlength="3" placeholder="AAA">
+                <div class="btn" style="margin-top:10px; background:#333;" id="save-score-btn">SAVE</div>
+            </div>
+
+            <div id="no-record-ui">
+                <div class="blink-btn" id="restart-btn">TRY AGAIN</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- 1. 랭킹 시스템 (Local Storage) ---
+        const STORAGE_KEY = 'tetris_ranks_v1';
+
+        function getRanks() {
+            const stored = localStorage.getItem(STORAGE_KEY);
+            // 기본 데이터 (빈 경우)
+            return stored ? JSON.parse(stored) : [
+                { name: 'KIM', score: 5000 },
+                { name: 'LEE', score: 4000 },
+                { name: 'PAR', score: 3000 },
+                { name: 'CHO', score: 2000 },
+                { name: 'JUNG', score: 1000 }
+            ];
+        }
+
+        function saveRank(name, score) {
+            const ranks = getRanks();
+            ranks.push({ name, score });
+            // 점수 내림차순 정렬 후 상위 5개만 유지
+            ranks.sort((a, b) => b.score - a.score);
+            const top5 = ranks.slice(0, 5);
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(top5));
+            return top5;
+        }
+
+        function isHighScore(score) {
+            const ranks = getRanks();
+            // 랭킹이 5개 미만이거나 꼴등보다 점수가 높으면 랭킹 진입
+            if (ranks.length < 5) return true;
+            return score > ranks[ranks.length - 1].score;
+        }
+
+        function renderRankTable() {
+            const ranks = getRanks();
+            const table = document.getElementById('rank-table');
+            table.innerHTML = `<tr><th>RK</th><th>NAME</th><th>SCORE</th></tr>`;
+            ranks.forEach((r, i) => {
+                let rankClass = `rank-${i + 1}`;
+                table.innerHTML += `
+                <tr class="${rankClass}">
+                    <td>${i + 1}</td>
+                    <td>${r.name}</td>
+                    <td>${r.score}</td>
+                </tr>`;
+            });
+        }
+
+        // --- 2. 게임 로직 ---
+        const canvas = document.getElementById('tetris');
+        const ctx = canvas.getContext('2d');
+        const nextCanvas = document.getElementById('next-canvas');
+        const nextCtx = nextCanvas.getContext('2d');
+
+        ctx.scale(20, 20);
+        nextCtx.scale(20, 20);
+
+        const pieces = 'ILJOTSZ';
+        const colors = [null, '#FF0D72', '#0DC2FF', '#0DFF72', '#F538FF', '#FF8E0D', '#FFE138', '#3877FF'];
+
+        function createPiece(type) {
+            if (type === 'I') return [[0, 1, 0, 0], [0, 1, 0, 0], [0, 1, 0, 0], [0, 1, 0, 0]];
+            if (type === 'L') return [[0, 2, 0], [0, 2, 0], [0, 2, 2]];
+            if (type === 'J') return [[0, 3, 0], [0, 3, 0], [3, 3, 0]];
+            if (type === 'O') return [[4, 4], [4, 4]];
+            if (type === 'Z') return [[5, 5, 0], [0, 5, 5], [0, 0, 0]];
+            if (type === 'S') return [[0, 6, 6], [6, 6, 0], [0, 0, 0]];
+            if (type === 'T') return [[0, 7, 0], [7, 7, 7], [0, 0, 0]];
+        }
+
+        const arena = createMatrix(12, 20);
+        const player = { pos: { x: 0, y: 0 }, matrix: null, next: null, score: 0, level: 1, lines: 0 };
+
+        function createMatrix(w, h) {
+            const matrix = [];
+            while (h--) matrix.push(new Array(w).fill(0));
+            return matrix;
+        }
+
+        function collide(arena, player) {
+            const [m, o] = [player.matrix, player.pos];
+            for (let y = 0; y < m.length; ++y) {
+                for (let x = 0; x < m[y].length; ++x) {
+                    if (m[y][x] !== 0 && (arena[y + o.y] && arena[y + o.y][x + o.x]) !== 0) {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        function draw() {
+            ctx.fillStyle = '#000';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            drawMatrix(arena, { x: 0, y: 0 }, ctx);
+            drawMatrix(player.matrix, player.pos, ctx);
+        }
+
+        function drawNext() {
+            nextCtx.fillStyle = '#000';
+            nextCtx.fillRect(0, 0, nextCanvas.width, nextCanvas.height);
+            const offsetX = (4 - player.next[0].length) / 2;
+            const offsetY = (4 - player.next.length) / 2;
+            drawMatrix(player.next, { x: offsetX, y: offsetY }, nextCtx);
+        }
+
+        function drawMatrix(matrix, offset, context) {
+            matrix.forEach((row, y) => {
+                row.forEach((value, x) => {
+                    if (value !== 0) {
+                        context.fillStyle = colors[value];
+                        context.fillRect(x + offset.x, y + offset.y, 1, 1);
+                        context.lineWidth = 0.1;
+                        context.strokeStyle = 'white';
+                        context.strokeRect(x + offset.x, y + offset.y, 1, 1);
+                    }
+                });
+            });
+        }
+
+        function merge(arena, player) {
+            player.matrix.forEach((row, y) => {
+                row.forEach((value, x) => {
+                    if (value !== 0) arena[y + player.pos.y][x + player.pos.x] = value;
+                });
+            });
+        }
+
+        function rotate(matrix, dir) {
+            for (let y = 0; y < matrix.length; ++y) {
+                for (let x = 0; x < y; ++x) {
+                    [matrix[x][y], matrix[y][x]] = [matrix[y][x], matrix[x][y]];
+                }
+            }
+            if (dir > 0) matrix.forEach(row => row.reverse());
+            else matrix.reverse();
+        }
+
+        function playerDrop() {
+            player.pos.y++;
+            if (collide(arena, player)) {
+                player.pos.y--;
+                merge(arena, player);
+                playerReset();
+                arenaSweep();
+                updateScore();
+            }
+            dropCounter = 0;
+        }
+
+        function playerHardDrop() {
+            while (!collide(arena, player)) player.pos.y++;
+            player.pos.y--;
+            merge(arena, player);
+            playerReset();
+            arenaSweep();
+            updateScore();
+            dropCounter = 0;
+        }
+
+        function playerMove(dir) {
+            player.pos.x += dir;
+            if (collide(arena, player)) player.pos.x -= dir;
+        }
+
+        function playerRotate(dir) {
+            const pos = player.pos.x;
+            let offset = 1;
+            rotate(player.matrix, dir);
+            while (collide(arena, player)) {
+                player.pos.x += offset;
+                offset = -(offset + (offset > 0 ? 1 : -1));
+                if (offset > player.matrix[0].length) {
+                    rotate(player.matrix, -dir);
+                    player.pos.x = pos;
+                    return;
+                }
+            }
+        }
+
+        function playerReset() {
+            const piecesStr = 'ILJOTSZ';
+            if (player.next === null) player.next = createPiece(piecesStr[piecesStr.length * Math.random() | 0]);
+            player.matrix = player.next;
+            player.next = createPiece(piecesStr[piecesStr.length * Math.random() | 0]);
+            player.pos.y = 0;
+            player.pos.x = (arena[0].length / 2 | 0) - (player.matrix[0].length / 2 | 0);
+
+            drawNext();
+
+            if (collide(arena, player)) {
+                gameOver(); // 게임 오버 처리
+            }
+        }
+
+        function arenaSweep() {
+            let rowCount = 0;
+            outer: for (let y = arena.length - 1; y > 0; --y) {
+                for (let x = 0; x < arena[y].length; ++x) {
+                    if (arena[y][x] === 0) continue outer;
+                }
+                const row = arena.splice(y, 1)[0].fill(0);
+                arena.unshift(row);
+                ++y;
+                rowCount++;
+            }
+            if (rowCount > 0) {
+                player.lines += rowCount;
+                // 점수 계산 (1줄:100, 2줄:300, 3줄:500, 4줄:800)
+                const lineScores = [0, 100, 300, 500, 800];
+                player.score += lineScores[rowCount] * player.level;
+
+                // 레벨업 (10줄마다)
+                player.level = Math.floor(player.lines / 10) + 1;
+                // 속도 빨라짐
+                dropInterval = Math.max(100, 1000 - (player.level - 1) * 100);
+            }
+        }
+
+        function updateScore() {
+            document.getElementById('score').innerText = player.score;
+            document.getElementById('lines').innerText = player.lines;
+            document.getElementById('level').innerText = player.level;
+        }
+
+        // --- 3. 게임 상태 관리 ---
+        let dropCounter = 0;
+        let dropInterval = 1000;
+        let lastTime = 0;
+        let isGameRunning = false;
+        let animationId = null;
+
+        function update(time = 0) {
+            if (!isGameRunning) return;
+
+            const deltaTime = time - lastTime;
+            lastTime = time;
+            dropCounter += deltaTime;
+            if (dropCounter > dropInterval) playerDrop();
+
+            draw();
+            animationId = requestAnimationFrame(update);
+        }
+
+        function startGame() {
+            document.getElementById('start-modal').style.display = 'none';
+            document.getElementById('gameover-modal').style.display = 'none';
+
+            arena.forEach(row => row.fill(0));
+            player.score = 0;
+            player.lines = 0;
+            player.level = 1;
+            player.next = null;
+            dropInterval = 1000;
+            updateScore();
+
+            isGameRunning = true;
+            playerReset();
+            update();
+            playMusic();
+        }
+
+        function gameOver() {
+            isGameRunning = false;
+            cancelAnimationFrame(animationId);
+
+            document.getElementById('gameover-modal').style.display = 'flex';
+            document.getElementById('final-score').innerText = player.score;
+
+            // 신기록 확인
+            if (isHighScore(player.score)) {
+                document.getElementById('new-record-ui').style.display = 'block';
+                document.getElementById('no-record-ui').style.display = 'none';
+                document.getElementById('name-input').value = '';
+                document.getElementById('name-input').focus();
+            } else {
+                document.getElementById('new-record-ui').style.display = 'none';
+                document.getElementById('no-record-ui').style.display = 'block';
+            }
+        }
+
+        function saveAndExit() {
+            const name = document.getElementById('name-input').value || 'UNK';
+            saveRank(name.toUpperCase(), player.score);
+            // 저장 후 메인으로 이동
+            document.getElementById('gameover-modal').style.display = 'none';
+            document.getElementById('start-modal').style.display = 'flex';
+            renderRankTable();
+        }
+
+        function playMusic() {
+            const audio = document.getElementById('bgm');
+            if (audio.paused) audio.play().catch(() => { });
+        }
+
+        // --- 4. 이벤트 리스너 ---
+        document.addEventListener('keydown', event => {
+            if (!isGameRunning) return;
+            if (event.keyCode === 37) playerMove(-1);
+            else if (event.keyCode === 39) playerMove(1);
+            else if (event.keyCode === 40) playerDrop();
+            else if (event.keyCode === 81) playerRotate(-1);
+            else if (event.keyCode === 87 || event.keyCode === 38) playerRotate(1);
+            else if (event.keyCode === 32) playerHardDrop();
+        });
+
+        // 버튼 이벤트
+        document.getElementById('start-btn').addEventListener('click', startGame);
+        document.getElementById('restart-btn').addEventListener('click', startGame);
+        document.getElementById('save-score-btn').addEventListener('click', saveAndExit);
+
+        // 모바일 터치 이벤트
+        document.getElementById('btn-left').addEventListener('click', () => { if (isGameRunning) playerMove(-1); });
+        document.getElementById('btn-right').addEventListener('click', () => { if (isGameRunning) playerMove(1); });
+        document.getElementById('btn-rotate').addEventListener('click', () => { if (isGameRunning) playerRotate(1); });
+        document.getElementById('btn-drop').addEventListener('click', () => { if (isGameRunning) playerDrop(); });
+        document.getElementById('btn-hard').addEventListener('click', () => { if (isGameRunning) playerHardDrop(); });
+
+        // 초기화
+        renderRankTable();
+
+    </script>
+</body>
+
+</html>

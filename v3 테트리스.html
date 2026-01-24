@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+        content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Classic Atari Tetris Mobile</title>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #111;
+            --panel-color: #333;
+            --accent-color: #ffeb3b;
+        }
+
+        body {
+            background: var(--bg-color);
+            color: #fff;
+            font-family: 'Press Start 2P', cursive;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            height: 100vh;
+            height: -webkit-fill-available;
+            overflow: hidden;
+            touch-action: none;
+        }
+
+        /* 시작 화면 (이미지 최적화) */
+        #start-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #000 url('background.png') no-repeat center center;
+            background-size: contain;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-end;
+            padding-bottom: 20%;
+            z-index: 100;
+            cursor: pointer;
+        }
+
+        .start-text {
+            font-size: 14px;
+            color: var(--accent-color);
+            text-shadow: 2px 2px #000;
+            animation: blink 1s infinite;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 15px;
+        }
+
+        /* 게임 메인 컨테이너 (세로 비율 최적화) */
+        #game-ui {
+            display: none;
+            width: 100%;
+            max-width: 400px;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        /* 아저씨와 제목 영역 */
+        .header-area {
+            position: relative;
+            width: 100%;
+            height: 120px;
+            /* 아저씨 활동 공간 */
+            flex-shrink: 0;
+        }
+
+        .cabinet-top {
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 90%;
+            height: 40px;
+            background: #b71c1c;
+            border: 3px solid #fff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 5;
+        }
+
+        #dancer-stage {
+            position: absolute;
+            bottom: 43px;
+            left: 0;
+            width: 50px;
+            height: 60px;
+            animation: patrol 10s infinite linear;
+            z-index: 10;
+        }
+
+        .dancer {
+            width: 3px;
+            height: 3px;
+            box-shadow: 12px 3px #000, 15px 3px #000, 18px 3px #000, 9px 6px #000, 12px 6px #b71c1c, 15px 6px #b71c1c, 18px 6px #b71c1c, 21px 6px #000, 12px 9px #ffe0bd, 15px 9px #ffe0bd, 18px 9px #ffe0bd, 9px 12px #b71c1c, 12px 12px #b71c1c, 15px 12px #b71c1c, 18px 12px #b71c1c, 21px 12px #b71c1c, 6px 12px #fff, 24px 12px #fff, 12px 18px #000, 18px 18px #000;
+            animation: dance 0.5s infinite alternate;
+        }
+
+        /* 게임 보드 영역 (동적 크기 조절) */
+        .main-area {
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            gap: 10px;
+            padding: 10px;
+            flex-grow: 1;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        #tetris {
+            border: 4px solid #777;
+            background: #000;
+            max-height: 50vh;
+            /* 화면의 절반만 차지 */
+            width: auto;
+        }
+
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .panel {
+            background: var(--panel-color);
+            border: 2px solid #555;
+            padding: 5px;
+            text-align: center;
+            width: 70px;
+        }
+
+        .label {
+            font-size: 8px;
+            color: #aaa;
+            margin-bottom: 4px;
+        }
+
+        .value {
+            font-size: 10px;
+            color: var(--accent-color);
+        }
+
+        #next-canvas {
+            background: #000;
+            width: 60px;
+            height: 60px;
+        }
+
+        /* 모바일 컨트롤러 (하단 고정) */
+        #controls {
+            width: 100%;
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            grid-template-rows: 60px 60px;
+            gap: 8px;
+            padding: 10px;
+            background: #222;
+            box-sizing: border-box;
+            flex-shrink: 0;
+        }
+
+        .btn {
+            background: #444;
+            border: 2px solid #888;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            border-radius: 10px;
+            cursor: pointer;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .btn:active {
+            background: #666;
+            transform: scale(0.95);
+        }
+
+        .btn-move {
+            background: #555;
+        }
+
+        .btn-action {
+            background: #1976d2;
+        }
+
+        .btn-hard {
+            grid-column: span 4;
+            background: #b71c1c;
+            font-size: 14px;
+        }
+
+        @keyframes blink {
+            50% {
+                opacity: 0;
+            }
+        }
+
+        @keyframes patrol {
+
+            0%,
+            100% {
+                left: 10%;
+                transform: scaleX(1);
+            }
+
+            50% {
+                left: 80%;
+                transform: scaleX(-1);
+            }
+        }
+
+        @keyframes dance {
+            0% {
+                transform: scaleY(1);
+            }
+
+            100% {
+                transform: scaleY(0.8);
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="start-screen">
+        <div class="start-text">TAP TO START</div>
+    </div>
+
+    <div id="game-ui">
+        <div class="header-area">
+            <div id="dancer-stage">
+                <div class="dancer"></div>
+            </div>
+            <div class="cabinet-top"><span style="font-size:14px; color:var(--accent-color)">TETRIS</span></div>
+        </div>
+
+        <div class="main-area">
+            <div class="sidebar">
+                <div class="panel">
+                    <div class="label">NEXT</div>
+                    <canvas id="next-canvas" width="80" height="80"></canvas>
+                </div>
+                <div class="panel">
+                    <div class="label">LV</div>
+                    <span class="value" id="level">1</span>
+                </div>
+            </div>
+
+            <canvas id="tetris" width="240" height="400"></canvas>
+
+            <div class="sidebar">
+                <div class="panel">
+                    <div class="label">SCORE</div><span class="value" id="score">0</span>
+                </div>
+                <div class="panel">
+                    <div class="label">LINES</div><span class="value" id="lines">0</span>
+                </div>
+            </div>
+        </div>
+
+        <div id="controls">
+            <div class="btn btn-move" id="btn-left">◀</div>
+            <div class="btn btn-action" id="btn-rotate">↻</div>
+            <div class="btn btn-move" id="btn-soft">▼</div>
+            <div class="btn btn-move" id="btn-right">▶</div>
+            <div class="btn btn-hard" id="btn-hard">⚡ HARD DROP (SPACE)</div>
+        </div>
+    </div>
+
+    <audio id="bgm" loop>
+        <source src="tetris.mp3" type="audio/mp3">
+    </audio>
+
+    <script>
+        // 게임 엔진 및 UI 로직 (이전 버전의 핵심 로직 통합)
+        const canvas = document.getElementById('tetris');
+        const ctx = canvas.getContext('2d');
+        const nextCanvas = document.getElementById('next-canvas');
+        const nextCtx = nextCanvas.getContext('2d');
+        ctx.scale(20, 20); nextCtx.scale(20, 20);
+
+        const colors = [null, '#FF0D72', '#0DC2FF', '#0DFF72', '#F538FF', '#FF8E0D', '#FFE138', '#3877FF'];
+        const arena = Array.from({ length: 20 }, () => Array(12).fill(0));
+        const player = { pos: { x: 0, y: 0 }, matrix: null, next: null, score: 0, lines: 0, level: 1 };
+
+        function createPiece(t) {
+            if (t === 'I') return [[0, 1, 0, 0], [0, 1, 0, 0], [0, 1, 0, 0], [0, 1, 0, 0]];
+            if (t === 'L') return [[0, 2, 0], [0, 2, 0], [0, 2, 2]];
+            if (t === 'J') return [[0, 3, 0], [0, 3, 0], [3, 3, 0]];
+            if (t === 'O') return [[4, 4], [4, 4]];
+            if (t === 'Z') return [[5, 5, 0], [0, 5, 5], [0, 0, 0]];
+            if (t === 'S') return [[0, 6, 6], [6, 6, 0], [0, 0, 0]];
+            if (t === 'T') return [[0, 7, 0], [7, 7, 7], [0, 0, 0]];
+        }
+
+        function drawM(m, o, c) {
+            m.forEach((r, y) => r.forEach((v, x) => {
+                if (v !== 0) {
+                    c.fillStyle = colors[v]; c.fillRect(x + o.x, y + o.y, 1, 1);
+                    c.strokeStyle = '#fff'; c.lineWidth = 0.05; c.strokeRect(x + o.x, y + o.y, 1, 1);
+                }
+            }));
+        }
+
+        function draw() {
+            ctx.fillStyle = '#000'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+            drawM(arena, { x: 0, y: 0 }, ctx); drawM(player.matrix, player.pos, ctx);
+        }
+
+        function playerReset() {
+            const p = 'ILJOTSZ';
+            player.matrix = player.next || createPiece(p[p.length * Math.random() | 0]);
+            player.next = createPiece(p[p.length * Math.random() | 0]);
+            player.pos.y = 0; player.pos.x = 4;
+
+            nextCtx.fillStyle = '#000'; nextCtx.fillRect(0, 0, 4, 4);
+            drawM(player.next, { x: 0.5, y: 0.5 }, nextCtx);
+
+            if (collide()) {
+                arena.forEach(row => row.fill(0));
+                player.score = 0; player.level = 1;
+            }
+        }
+
+        function collide() {
+            const [m, o] = [player.matrix, player.pos];
+            for (let y = 0; y < m.length; y++) {
+                for (let x = 0; x < m[y].length; x++) {
+                    if (m[y][x] !== 0 && (arena[y + o.y] && arena[y + o.y][x + o.x]) !== 0) return true;
+                }
+            }
+            return false;
+        }
+
+        function rotate(d) {
+            for (let y = 0; y < player.matrix.length; y++) {
+                for (let x = 0; x < y; x++) [player.matrix[x][y], player.matrix[y][x]] = [player.matrix[y][x], player.matrix[x][y]];
+            }
+            if (d > 0) player.matrix.forEach(r => r.reverse()); else player.matrix.reverse();
+            if (collide()) rotate(-d);
+        }
+
+        function sweep() {
+            let rows = 0;
+            outer: for (let y = arena.length - 1; y > 0; y--) {
+                for (let x = 0; x < arena[y].length; x++) if (arena[y][x] === 0) continue outer;
+                arena.splice(y, 1); arena.unshift(Array(12).fill(0)); rows++; y++;
+            }
+            if (rows > 0) {
+                player.lines += rows; player.score += rows * 100;
+                player.level = Math.floor(player.lines / 10) + 1;
+            }
+        }
+
+        function drop() {
+            player.pos.y++;
+            if (collide()) { player.pos.y--; merge(); playerReset(); sweep(); }
+            dt = 0;
+        }
+
+        function merge() {
+            player.matrix.forEach((r, y) => r.forEach((v, x) => {
+                if (v !== 0) arena[y + player.pos.y][x + player.pos.x] = v;
+            }));
+        }
+
+        let dt = 0, last = 0, isRun = false;
+        function update(t = 0) {
+            if (!isRun) return;
+            dt += t - last; last = t;
+            if (dt > 1000 / player.level) drop();
+            draw(); requestAnimationFrame(update);
+        }
+
+        // 터치 조작 연결
+        document.getElementById('start-screen').onclick = () => {
+            document.getElementById('start-screen').style.display = 'none';
+            document.getElementById('game-ui').style.display = 'flex';
+            document.getElementById('bgm').play();
+            isRun = true; playerReset(); update();
+        };
+
+        document.getElementById('btn-left').onclick = () => { player.pos.x--; if (collide()) player.pos.x++; };
+        document.getElementById('btn-right').onclick = () => { player.pos.x++; if (collide()) player.pos.x--; };
+        document.getElementById('btn-rotate').onclick = () => rotate(1);
+        document.getElementById('btn-soft').onclick = () => drop();
+        document.getElementById('btn-hard').onclick = () => { while (!collide()) { player.pos.y++; } player.pos.y--; merge(); playerReset(); sweep(); };
+
+        // 키보드 지원
+        window.onkeydown = e => {
+            if (e.keyCode === 37) document.getElementById('btn-left').click();
+            if (e.keyCode === 39) document.getElementById('btn-right').click();
+            if (e.keyCode === 38) rotate(1);
+            if (e.keyCode === 40) drop();
+            if (e.keyCode === 32) document.getElementById('btn-hard').click();
+        };
+    </script>
+</body>
+
+</html>
