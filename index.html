@@ -457,14 +457,19 @@
 
         <div class="game-body">
             <div class="sidebar">
-                <div class="panel" style="height: 75px;">
+                <div class="panel" style="height: 70px;">
                     <div class="label">NEXT</div>
-                    <canvas id="next-canvas" width="80" height="80"></canvas>
+                    <canvas id="next-canvas" width="60" height="60"></canvas>
                 </div>
                 <div class="panel">
                     <div class="label">LEVEL</div>
                     <span class="value" id="level">1</span>
                 </div>
+                <!-- 모드 전환 버튼 -->
+                <button class="pixel-btn btn-mode" id="btn-mode-toggle" style="margin-top:8px;">
+                    <span class="btn-icon">🎮</span>
+                    <span>ANALOG</span>
+                </button>
             </div>
 
             <canvas id="tetris" width="200" height="400"></canvas>
@@ -509,11 +514,7 @@
                 </div>
             </div>
 
-            <!-- 모드 전환 버튼 -->
-            <button class="pixel-btn btn-mode" id="btn-mode-toggle">
-                <span class="btn-icon">🎮</span>
-                <span>ANALOG</span>
-            </button>
+
 
             <!-- 회전 버튼 -->
             <button class="pixel-btn btn-rotate" id="btn-rotate">
