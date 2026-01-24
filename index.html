@@ -227,12 +227,13 @@
         /* ===== 픽셀 스타일 컨트롤러 (수평 배치) ===== */
         .controls-area {
             background: linear-gradient(180deg, #1a1a2e 0%, #0f0f1a 100%);
-            padding: 12px 8px;
+            padding: 12px 15px;
             border-top: 4px solid #333;
             display: flex;
-            justify-content: center;
+            justify-content: space-evenly;
             align-items: center;
-            gap: 8px;
+            gap: 10px;
+            flex-wrap: wrap;
         }
 
         /* 픽셀 조이스틱 */
@@ -400,6 +401,24 @@
             box-shadow: 1px 1px 0 #3a1a1a;
         }
 
+        /* 일시정지 버튼 */
+        .btn-pause {
+            background: linear-gradient(135deg, #3a5a8a 0%, #2a4a6a 100%);
+            border: 3px solid #5588cc;
+            color: #88bbff;
+            box-shadow: 3px 3px 0 #1a2a3a;
+        }
+
+        .btn-pause:active {
+            box-shadow: 1px 1px 0 #1a2a3a;
+        }
+
+        .btn-pause.paused {
+            background: linear-gradient(135deg, #8a6a3a 0%, #6a4a2a 100%);
+            border-color: #cc9955;
+            color: #ffcc88;
+        }
+
         #game-over {
             display: none;
             background: rgba(0, 0, 0, 0.95);
@@ -457,9 +476,9 @@
 
         <div class="game-body">
             <div class="sidebar">
-                <div class="panel" style="height: 70px;">
+                <div class="panel" style="height: 85px;">
                     <div class="label">NEXT</div>
-                    <canvas id="next-canvas" width="60" height="60"></canvas>
+                    <canvas id="next-canvas" width="70" height="70"></canvas>
                 </div>
                 <div class="panel">
                     <div class="label">LEVEL</div>
@@ -469,6 +488,11 @@
                 <button class="pixel-btn btn-mode" id="btn-mode-toggle" style="margin-top:8px;">
                     <span class="btn-icon">🎮</span>
                     <span>ANALOG</span>
+                </button>
+                <!-- 일시정지 버튼 -->
+                <button class="pixel-btn btn-pause" id="btn-pause" style="margin-top:8px;">
+                    <span class="btn-icon">⏸</span>
+                    <span>PAUSE</span>
                 </button>
             </div>
 
@@ -513,7 +537,6 @@
                     <div class="dpad-btn" id="btn-right">▶</div>
                 </div>
             </div>
-
 
 
             <!-- 회전 버튼 -->
@@ -836,6 +859,19 @@
         rotBtn.addEventListener('mousedown', e => { e.preventDefault(); playerRotate(1); });
         dropBtn.addEventListener('touchstart', e => { e.preventDefault(); playerHardDrop(); }, { passive: false });
         dropBtn.addEventListener('mousedown', e => { e.preventDefault(); playerHardDrop(); });
+
+        // Pause Button
+        const pauseBtn = document.getElementById('btn-pause');
+        const togglePause = () => {
+            if (isGameOver) return;
+            isPaused = !isPaused;
+            pauseBtn.classList.toggle('paused', isPaused);
+            pauseBtn.querySelector('span:last-child').textContent = isPaused ? 'RESUME' : 'PAUSE';
+            pauseBtn.querySelector('.btn-icon').textContent = isPaused ? '▶' : '⏸';
+            if (!isPaused) { lastTime = performance.now(); update(); }
+        };
+        pauseBtn.addEventListener('touchstart', e => { e.preventDefault(); togglePause(); }, { passive: false });
+        pauseBtn.addEventListener('mousedown', e => { e.preventDefault(); togglePause(); });
 
         // Keyboard
         document.addEventListener('keydown', e => {
